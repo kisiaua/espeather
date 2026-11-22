@@ -1,38 +1,26 @@
-FROM golang:alpine3.19 as builder
+FROM python:3.13-slim
 
-RUN apk add build-base
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
-WORKDIR /espeather-build
-COPY . .
+WORKDIR /app
 
-RUN apk add build-base
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PATH="/app/.venv/bin:$PATH"
 
-RUN go mod download && go mod verify
-RUN CGO_ENABLED=1 go build -o espeather cmd/mqttHandler/main.go
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
 
+COPY alembic.ini ./
+COPY alembic ./alembic
+COPY src ./src
+COPY docker-entrypoint.sh ./
 
-FROM golang:alpine3.19 as migration
+RUN uv sync --frozen --no-dev && chmod +x /app/docker-entrypoint.sh
 
-RUN apk add git
-
-RUN mkdir /espeather-migration
-WORKDIR /espeather-migration
-COPY ./db/migrations .
-
-RUN git clone https://github.com/pressly/goose && cd goose && go mod tidy && go build -o goose ./cmd/goose
-RUN GOOSE_DRIVER=sqlite3 GOOSE_DBSTRING=data.db GOOSE_MIGRATION_DIR=./ ./goose/goose up
-
-
-FROM alpine:3.19
-
-RUN mkdir /espeather
-WORKDIR /espeather
-COPY --from=migration /espeather-migration/data.db ./db/
-COPY --from=builder /espeather-build/espeather ./
-
-ARG MQTT_CONFIG
-ENV MQTT_CONFIG=$MQTT_CONFIG
+RUN useradd --create-home --shell /bin/sh appuser
+USER appuser
 
 EXPOSE 8080
 
-ENTRYPOINT [ "./espeather"  ]
+ENTRYPOINT ["./docker-entrypoint.sh"]
