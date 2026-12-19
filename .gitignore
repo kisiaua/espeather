@@ -1,5 +1,6 @@
-esp/src/wifi/WiFiCredentials.h
-esp/src/mqtt/mqttConfig.h
+# ESP MicroPython secrets & firmware binaries
+esp/config.py
+esp/*.bin
 
 .env
 *.env.local

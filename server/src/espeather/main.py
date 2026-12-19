@@ -27,7 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     _configure_logging(cfg.log_level)
 
     db = Database(cfg.database_url)
-    metrics = MetricsRecorder()
+    metrics = MetricsRecorder(stale_after_seconds=cfg.metrics_stale_after_seconds)
     ingestion = IngestionService(db=db, metrics=metrics, topic_prefix=cfg.mqtt_topic_prefix)
     mqtt = MqttConsumer(settings=cfg, ingestion=ingestion)
 

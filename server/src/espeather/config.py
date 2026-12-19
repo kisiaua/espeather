@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     mqtt_reconnect_max_seconds: float = 30.0
 
     cors_origins: Annotated[list[str], NoDecode] = ["*"]
+    metrics_stale_after_seconds: float = 180.0
     log_level: str = "INFO"
 
     @field_validator("database_url")
